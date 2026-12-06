@@ -9,6 +9,8 @@ import { SIGNUP_CREDITS } from "@/server/auth";
 import { settingTag } from "@/server/settings";
 import { logActivity } from "@/server/log";
 import { WELCOME_FIELDS, WELCOME_KEY, mergeWelcome, type WelcomeTexts } from "@/lib/email-texts";
+import { OFFER_KEY } from "@/lib/newsletter";
+import { normalizeCode } from "@/lib/promos";
 import { requireAdmin } from "./auth";
 
 export type TestEmailResult = { ok: boolean; message: string };
@@ -61,4 +63,19 @@ export async function sendTestWelcome(to: string): Promise<TestEmailResult> {
   if (r.ok) return { ok: true, message: `E-mail de test envoyé à ${email}.` };
   if ("skipped" in r && r.skipped) return { ok: false, message: "Brevo n'est pas encore configuré : ajoute BREVO_API_KEY et EMAIL_FROM dans .env, puis relance le site." };
   return { ok: false, message: `Brevo a refusé l'envoi${r.error ? ` (${r.error})` : ""}. Vérifie la clé et l'adresse d'expéditeur.` };
+}
+
+/** The welcome code given to each new newsletter subscriber (Inscrits tab); empty: no offer. */
+export async function saveNewsletterOffer(form: FormData): Promise<void> {
+  await requireAdmin();
+  const code = normalizeCode(form.get("code"));
+  if (code) {
+    if (!(await db.promoCode.findUnique({ where: { code } }))) return;
+    const value = { code };
+    await db.siteSetting.upsert({ where: { key: OFFER_KEY }, create: { key: OFFER_KEY, value }, update: { value } });
+  } else {
+    await db.siteSetting.deleteMany({ where: { key: OFFER_KEY } });
+  }
+  updateTag(settingTag(OFFER_KEY));
+  await logActivity("newsletter.offer_saved", code ? `Code offert aux nouveaux inscrits : ${code}` : "Plus de code offert aux nouveaux inscrits", { code }, "admin");
 }

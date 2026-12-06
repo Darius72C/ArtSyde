@@ -1,26 +1,61 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
+import { after } from "next/server";
 import { db } from "@/server/db";
 import { logActivity, logError } from "@/server/log";
+import { getSetting } from "@/server/settings";
+import { allow, clientIp } from "@/server/rate-limit";
+import { emailConfigured, sendEmail } from "@/server/email/send";
+import { joinedEmail } from "@/server/email/joined";
+import { siteUrl } from "@/server/email/layout";
+import { promoLabel } from "@/lib/promos";
+import { OFFER_KEY, SOURCES, type NewsletterOffer, type NewsletterResult, type OfferTeaser, type Source } from "@/lib/newsletter";
 
-/* The newsletter: signing up from the home page's form, and leaving from the link in each e-mail. */
-
-export type NewsletterResult = { ok: true } | { ok: false; message: string };
+/* The newsletter: signing up (sign-up card, home page, checkout), and leaving from the link in each e-mail. */
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const newToken = () => randomBytes(24).toString("base64url");
 
-/** Signs an address up (or back up, after leaving). Says nothing about whether it was already there. */
-export async function subscribeNewsletter(input: string): Promise<NewsletterResult> {
+/** The welcome code chosen in the admin, while it still works (active, within its dates). */
+async function activeOffer() {
+  const s = await getSetting<NewsletterOffer>(OFFER_KEY);
+  if (!s?.code) return null;
+  const p = await db.promoCode.findUnique({ where: { code: s.code } }).catch(() => null);
+  const now = new Date();
+  if (!p || !p.active || (p.startsAt && p.startsAt > now) || (p.endsAt && p.endsAt < now)) return null;
+  return { code: p.code, label: promoLabel(p), minSubtotal: p.minSubtotalXof };
+}
+
+/** What the sign-up card promises: the welcome code's discount, or nothing when none is offered. */
+export async function newsletterOffer(): Promise<OfferTeaser> {
+  try {
+    const o = await activeOffer();
+    return o ? { label: o.label, minSubtotal: o.minSubtotal } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Signs an address up (or back up, after leaving) and sends the welcome e-mail, with the welcome code when one
+ * is offered; the code is also given back, to show at once. Says nothing about whether it was already there.
+ */
+export async function subscribeNewsletter(input: string, from: Source = "accueil"): Promise<NewsletterResult> {
   const email = String(input ?? "").trim().toLowerCase().slice(0, 200);
   if (!EMAIL.test(email)) return { ok: false, message: "Adresse e-mail invalide." };
+  const source = from in SOURCES && from !== "admin" ? from : "accueil";
   try {
+    if (!(await allow(`newsletter:ip:${await clientIp()}`, 10, 60 * 60_000))) return { ok: false, message: "Trop d'essais. Réessaie dans un moment." };
+    const offer = await activeOffer();
     const before = await db.subscriber.findUnique({ where: { email }, select: { unsubscribedAt: true } });
-    if (before && !before.unsubscribedAt) return { ok: true };
-    await db.subscriber.upsert({ where: { email }, create: { email, token: newToken() }, update: { unsubscribedAt: null } });
-    await logActivity("newsletter.subscribed", `Nouvel inscrit à la newsletter : ${email}`, { email });
-    return { ok: true };
+    if (!before || before.unsubscribedAt) {
+      const sub = await db.subscriber.upsert({ where: { email }, create: { email, token: newToken(), source }, update: { unsubscribedAt: null } });
+      await logActivity("newsletter.subscribed", `Nouvel inscrit à la newsletter (${SOURCES[source]}) : ${email}`, { email, source });
+      const unsubscribe = `${siteUrl()}/desabonnement?t=${encodeURIComponent(sub.token)}`;
+      after(() => sendEmail(joinedEmail({ email, unsubscribe, offer })).catch(() => {}));
+    }
+    return offer ? { ok: true, code: offer.code, label: offer.label, emailed: emailConfigured() } : { ok: true };
   } catch (e) {
     await logError("newsletter.subscribe", e);
     return { ok: false, message: "Inscription impossible pour l'instant. Réessaie dans un instant." };

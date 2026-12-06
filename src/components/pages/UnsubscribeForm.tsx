@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { unsubscribeNewsletter, type NewsletterResult } from "@/server/newsletter";
+import { unsubscribeNewsletter } from "@/server/newsletter";
+import type { NewsletterResult } from "@/lib/newsletter";
 
 /** The button that confirms leaving the newsletter (a click, so an inbox opening the link does nothing). */
 export function UnsubscribeForm({ token }: { token: string }) {

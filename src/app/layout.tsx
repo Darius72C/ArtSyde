@@ -6,6 +6,7 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 import { Magnetic } from "@/components/Magnetic";
 import { MotionProvider } from "@/components/MotionProvider";
 import { Pwa } from "@/components/Pwa";
+import { EmailCapture } from "@/components/EmailCapture";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { SITE_INDEXING, SITE_URL } from "@/lib/site";
 
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MotionProvider>
           {children}
           <Pwa />
+          <EmailCapture />
         </MotionProvider>
         <SiteAnalytics />
       </body>

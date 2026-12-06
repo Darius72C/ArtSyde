@@ -9,6 +9,8 @@ import { cart, cartSubtotal, useCart } from "@/lib/cart";
 import { DELIVERY, DELIVERY_METHODS, checkFields, orderHref, type CheckoutFields } from "@/lib/orders";
 import { placeOrder } from "@/server/place-order";
 import { checkPromo } from "@/server/promo";
+import { subscribeNewsletter } from "@/server/newsletter";
+import { markSubscribed } from "../EmailCapture";
 import type { PromoCheck } from "@/lib/promos";
 import { PAYMENT_METHODS, PAYMENT_METHOD_IDS, type PaymentMethodId } from "@/lib/credits";
 import { paymentFee } from "@/lib/payment-fees";
@@ -114,6 +116,14 @@ export function CheckoutView({ online = false }: { online?: boolean }) {
         }
         return;
       }
+      // Asked for the newsletter: signed up before leaving the page (never blocks the order).
+      if (f.newsletter && fields.email.trim()) {
+        const n = await subscribeNewsletter(fields.email, "commande").catch(() => null);
+        if (n?.ok) {
+          markSubscribed();
+          track("newsletter.signup");
+        }
+      }
       setPlaced(true);
       cart.clear();
       // Online payment: off to GeniusPay's page (it brings the customer back to the order's tracking).
@@ -147,6 +157,12 @@ export function CheckoutView({ online = false }: { online?: boolean }) {
               <Field error={errors.phone} name="phone" label="Téléphone" type="tel" autoComplete="tel" />
               <div className="sm:col-span-2">
                 <Field error={errors.email} name="email" label="E-mail (facultatif)" type="email" autoComplete="email" placeholder="Pour recevoir la confirmation" />
+                <label className="mt-4 flex cursor-pointer items-start gap-3 text-[15px]">
+                  <input type="checkbox" name="newsletter" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]" />
+                  <span>
+                    Recevoir les nouveautés et les codes réservés aux inscrits <span className="text-muted">(avec un e-mail ; désabonnement en un clic)</span>
+                  </span>
+                </label>
               </div>
             </div>
           </section>

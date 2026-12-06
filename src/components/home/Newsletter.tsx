@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { subscribeNewsletter } from "@/server/newsletter";
+import { markSubscribed } from "../EmailCapture";
+import { track } from "@/lib/metrics";
 import { AnimatePresence, motion } from "motion/react";
 import { RevealLines } from "../Reveal";
 import { DUR, EASE, SPRING, VIEWPORT } from "@/lib/motion";
 
 export function Newsletter() {
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<false | { code?: string; label?: string; emailed?: boolean }>(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   return (
@@ -22,6 +24,11 @@ export function Newsletter() {
               <motion.path d="M15 27l7 7 15-16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: DUR.fast, delay: 0.45, ease: EASE.out }} />
             </motion.svg>
             <p className="text-[17px]">C&apos;est noté, à très vite.</p>
+            {done.code && (
+              <p className="text-[15px] text-muted">
+                Ton code {done.label} : <strong className="font-semibold tracking-[0.08em] text-ink">{done.code}</strong>, à entrer au moment de payer.{done.emailed ? " On te l'a aussi envoyé par e-mail." : ""}
+              </p>
+            )}
           </motion.div>
         ) : (
           <motion.form
@@ -38,7 +45,11 @@ export function Newsletter() {
               setError("");
               const r = await subscribeNewsletter(email).catch(() => ({ ok: false as const, message: "Connexion perdue. Réessaie." }));
               setPending(false);
-              if (r.ok) setDone(true);
+              if (r.ok) {
+                markSubscribed();
+                track("newsletter.signup");
+                setDone({ code: r.code, label: r.label, emailed: r.emailed });
+              }
               else setError(r.message);
             }}
             className="mx-auto mt-8 flex max-w-md flex-col gap-3 sm:flex-row sm:flex-wrap"

@@ -14,6 +14,8 @@ export const METRICS = {
   "studio.download": "Visuels téléchargés (studio)",
   "studio.cart": "Créations ajoutées au panier",
   "checkout.open": "Paiement commencé",
+  "newsletter.view": "Fenêtre d'inscription montrée",
+  "newsletter.signup": "Inscriptions à la newsletter",
 } as const;
 export type Metric = keyof typeof METRICS;
 
