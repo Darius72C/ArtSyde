@@ -62,7 +62,9 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
           <MotionProvider>
             {children}
             <Pwa />
-            <EmailCapture />
+            <Suspense fallback={null}>
+              <EmailCapture />
+            </Suspense>
           </MotionProvider>
         </I18nProvider>
         <SiteAnalytics />
