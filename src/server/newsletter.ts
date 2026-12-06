@@ -12,7 +12,7 @@ import { siteUrl } from "@/server/email/layout";
 import { getRequestLocale } from "@/lib/i18n/request";
 import { localizeHref, makeT } from "@/lib/i18n";
 import { promoLabel } from "@/lib/promos";
-import { OFFER_KEY, SOURCES, type NewsletterOffer, type NewsletterResult, type OfferTeaser, type Source } from "@/lib/newsletter";
+import { DEFAULT_OFFER_CODE, OFFER_KEY, SOURCES, type NewsletterOffer, type NewsletterResult, type OfferTeaser, type Source } from "@/lib/newsletter";
 
 /* The newsletter: signing up (sign-up card, home page, checkout), and leaving from the link in each e-mail. */
 
@@ -22,8 +22,10 @@ const newToken = () => randomBytes(24).toString("base64url");
 /** The welcome code chosen in the admin, while it still works (active, within its dates). */
 async function activeOffer() {
   const s = await getSetting<NewsletterOffer>(OFFER_KEY);
-  if (!s?.code) return null;
-  const p = await db.promoCode.findUnique({ where: { code: s.code } }).catch(() => null);
+  // Not set yet: the default code; set to "" in the admin: no offer.
+  const code = s ? s.code : DEFAULT_OFFER_CODE;
+  if (!code) return null;
+  const p = await db.promoCode.findUnique({ where: { code } }).catch(() => null);
   const now = new Date();
   if (!p || !p.active || (p.startsAt && p.startsAt > now) || (p.endsAt && p.endsAt < now)) return null;
   return { code: p.code, label: promoLabel(p), minSubtotal: p.minSubtotalXof };

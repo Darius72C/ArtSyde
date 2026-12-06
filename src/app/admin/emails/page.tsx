@@ -10,7 +10,7 @@ import { WELCOME_KEY, mergeWelcome, type WelcomeTexts } from "@/lib/email-texts"
 import { requireAdmin } from "@/server/admin/auth";
 import { removeSubscriber } from "@/server/admin/campaigns";
 import { saveNewsletterOffer } from "@/server/admin/emails";
-import { OFFER_KEY, sourceLabel, type NewsletterOffer } from "@/lib/newsletter";
+import { DEFAULT_OFFER_CODE, OFFER_KEY, sourceLabel, type NewsletterOffer } from "@/lib/newsletter";
 import { promoLabel } from "@/lib/promos";
 import { load } from "@/server/admin/queries";
 import { SIGNUP_CREDITS } from "@/server/auth";
@@ -64,7 +64,8 @@ async function Subscribers() {
     ]),
   );
   if (r.problem) return <DbNotice problem={r.problem} />;
-  const [rows, active, promos, offer, bySource] = r.data;
+  const [rows, active, promos, saved, bySource] = r.data;
+  const offer = { code: "code" in saved ? saved.code : DEFAULT_OFFER_CODE };
   return (
     <>
     <Panel title="Offre de bienvenue">
@@ -85,7 +86,7 @@ async function Subscribers() {
         </label>
         <button className="btn">Enregistrer</button>
       </form>
-      {offer.code && !promos.some((p) => p.code === offer.code) && <p className="mt-3 text-sm text-danger">Le code {offer.code} n&apos;est plus actif : la fenêtre ne propose plus de remise.</p>}
+      {offer.code && !promos.some((p) => p.code === offer.code) && <p className="mt-3 text-sm text-danger">Le code {offer.code} n&apos;existe pas ou n&apos;est pas actif dans Promotions : la fenêtre ne propose pas de remise.</p>}
       {bySource.length > 0 && <p className="mt-5 text-sm text-muted">D&apos;où viennent les inscrits : {bySource.map((b) => `${sourceLabel(b.source)} ${b._count}`).join(" · ")}</p>}
     </Panel>
     <Panel title={`${active} inscrit${active > 1 ? "s" : ""} à la newsletter`}>

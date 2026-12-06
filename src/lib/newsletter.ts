@@ -7,6 +7,8 @@
 /** The setting holding the welcome offer: the promo code given to each new subscriber. */
 export const OFFER_KEY = "newsletter.offre";
 export type NewsletterOffer = { code: string };
+/** The welcome code until the admin chooses another (or none) in Admin > E-mails > Inscrits. */
+export const DEFAULT_OFFER_CODE = "ARTSYDEW-10";
 
 /** Where a sign-up comes from, as the admin's list shows it. */
 export const SOURCES = {

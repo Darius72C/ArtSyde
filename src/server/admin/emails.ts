@@ -69,13 +69,10 @@ export async function sendTestWelcome(to: string): Promise<TestEmailResult> {
 export async function saveNewsletterOffer(form: FormData): Promise<void> {
   await requireAdmin();
   const code = normalizeCode(form.get("code"));
-  if (code) {
-    if (!(await db.promoCode.findUnique({ where: { code } }))) return;
-    const value = { code };
-    await db.siteSetting.upsert({ where: { key: OFFER_KEY }, create: { key: OFFER_KEY, value }, update: { value } });
-  } else {
-    await db.siteSetting.deleteMany({ where: { key: OFFER_KEY } });
-  }
+  if (code && !(await db.promoCode.findUnique({ where: { code } }))) return;
+  // "" is kept (not deleted): no offer, rather than the default code.
+  const value = { code };
+  await db.siteSetting.upsert({ where: { key: OFFER_KEY }, create: { key: OFFER_KEY, value }, update: { value } });
   updateTag(settingTag(OFFER_KEY));
   await logActivity("newsletter.offer_saved", code ? `Code offert aux nouveaux inscrits : ${code}` : "Plus de code offert aux nouveaux inscrits", { code }, "admin");
 }
