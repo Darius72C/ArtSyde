@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { createAuthMiddleware } from "better-auth/api";
+import { oneTap } from "better-auth/plugins/one-tap";
 import { after } from "next/server";
 import { db } from "@/server/db";
 import { emailConfigured, sendEmail } from "@/server/email/send";
@@ -200,5 +201,7 @@ export const auth = betterAuth({
       }
     }),
   },
-  plugins: [nextCookies()], // lets server actions set the session cookie
+  // nextCookies lets server actions set the session cookie. One Tap (only with Google set up): the visitor
+  // taps their Google account in Google's own prompt and is signed in — e-mail captured, no form to fill.
+  plugins: [nextCookies(), ...(google ? [oneTap()] : [])],
 });

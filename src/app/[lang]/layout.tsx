@@ -6,10 +6,10 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 import { Magnetic } from "@/components/Magnetic";
 import { MotionProvider } from "@/components/MotionProvider";
 import { Pwa } from "@/components/Pwa";
-import { EmailCapture } from "@/components/EmailCapture";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { SITE_INDEXING, SITE_URL } from "@/lib/site";
 import { I18nProvider } from "@/components/I18nProvider";
+import { GoogleOneTap } from "@/components/GoogleOneTap";
 import { LOCALES, makeT } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
 
@@ -61,10 +61,10 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
         <I18nProvider locale={locale}>
           <MotionProvider>
             {children}
-            <Pwa />
             <Suspense fallback={null}>
-              <EmailCapture />
+              <GoogleOneTap />
             </Suspense>
+            <Pwa />
           </MotionProvider>
         </I18nProvider>
         <SiteAnalytics />

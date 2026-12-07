@@ -130,6 +130,8 @@ export const EN: Record<string, string> = {
   "Ton adresse e-mail": "Your email address",
   "Inscription": "Signing up",
   "S'inscrire": "Subscribe",
+  "Bienvenue chez ArtSyde.": "Welcome to ArtSyde.",
+  "Continue avec Google : aucun mot de passe à créer, et 5 crédits studio offerts.": "Continue with Google: no password to create, and 5 free studio credits.",
 
   // Newsletter
   "Adresse e-mail invalide.": "Invalid email address.",
