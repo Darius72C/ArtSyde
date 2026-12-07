@@ -10,6 +10,7 @@ import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { SITE_INDEXING, SITE_URL } from "@/lib/site";
 import { I18nProvider } from "@/components/I18nProvider";
 import { GoogleOneTap } from "@/components/GoogleOneTap";
+import { googleClientId } from "@/server/auth";
 import { LOCALES, makeT } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
 
@@ -62,7 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
           <MotionProvider>
             {children}
             <Suspense fallback={null}>
-              <GoogleOneTap />
+              <GoogleOneTap clientId={googleClientId} />
             </Suspense>
             <Pwa />
           </MotionProvider>

@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { authClient, googleOneTapReady } from "@/lib/auth-client";
+import { createAuthClient } from "better-auth/react";
+import { oneTapClient } from "better-auth/client/plugins";
+import { authClient } from "@/lib/auth-client";
 import { useHref, useT } from "./I18nProvider";
 import { DUR, EASE } from "@/lib/motion";
 
@@ -46,12 +48,17 @@ function GoogleMark() {
   );
 }
 
-/** usePathname is request data on dynamic routes → it streams in; the caller wraps this in <Suspense>. */
-export function GoogleOneTap() {
-  return <Capture path={usePathname() ?? "/"} />;
+/**
+ * usePathname is request data on dynamic routes → it streams in; the caller wraps this in <Suspense>.
+ * `clientId` comes from the server (GOOGLE_CLIENT_ID, a public identifier): no NEXT_PUBLIC_ copy to keep in sync.
+ */
+export function GoogleOneTap({ clientId }: { clientId?: string }) {
+  return <Capture path={usePathname() ?? "/"} clientId={clientId} />;
 }
 
-function Capture({ path }: { path: string }) {
+function Capture({ path, clientId }: { path: string; clientId?: string }) {
+  // A dedicated client carrying the One Tap plugin, built with this visit's client ID.
+  const oneTapAuth = useMemo(() => (clientId ? createAuthClient({ plugins: [oneTapClient({ clientId })] }) : null), [clientId]);
   const t = useT();
   const href = useHref();
   const session = authClient.useSession();
@@ -63,9 +70,9 @@ function Capture({ path }: { path: string }) {
   const quiet = QUIET.some((p) => page === p || page.startsWith(`${p}/`));
 
   useEffect(() => {
-    if (!googleOneTapReady || quiet || session.isPending || session.data?.user || started.current || dismissedRecently()) return;
+    if (!oneTapAuth || quiet || session.isPending || session.data?.user || started.current || dismissedRecently()) return;
     started.current = true;
-    const oneTap = (authClient as unknown as { oneTap?: OneTapAction }).oneTap;
+    const oneTap = (oneTapAuth as unknown as { oneTap?: OneTapAction }).oneTap;
     if (!oneTap) {
       queueMicrotask(() => setFallback(true));
       return;
@@ -83,9 +90,9 @@ function Capture({ path }: { path: string }) {
     // after a few seconds, offer the button anyway (it hides itself if a sign-in lands).
     const timer = window.setTimeout(() => setFallback(true), 8000);
     return () => window.clearTimeout(timer);
-  }, [quiet, session.isPending, session.data, path]);
+  }, [quiet, session.isPending, session.data, path, oneTapAuth]);
 
-  if (quiet || !googleOneTapReady) return null;
+  if (quiet || !oneTapAuth) return null;
 
   const later = () => {
     setFallback(false);

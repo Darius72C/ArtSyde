@@ -29,6 +29,9 @@ const google =
 /** Whether "Continuer avec Google" can be shown (the two GOOGLE_* keys are set). */
 export const googleEnabled = Boolean(google);
 
+/** The Google client ID (a public identifier, not the secret), for the browser's One Tap prompt. */
+export const googleClientId = google?.google.clientId;
+
 /**
  * Links a new account to its customer (orders, credits): the customer with the same e-mail if there is one
  * (someone who ordered before signing up), else a new customer. The signup credits are given once.
